@@ -44,6 +44,74 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
+    // Compact Booking Frames — Selection Logic
+    const bookingFrames = document.querySelectorAll('.booking-frame');
+    const serviceSelect = document.getElementById('booking-service');
+    const serviceBanner = document.getElementById('selected-service-banner');
+    const serviceLabel = document.getElementById('selected-service-label');
+    const changeServiceBtn = document.getElementById('change-service-btn');
+
+    function selectFrame(frame) {
+        // Deselect all
+        bookingFrames.forEach(f => {
+            f.classList.remove('selected');
+            f.setAttribute('aria-checked', 'false');
+        });
+
+        // Select this one
+        frame.classList.add('selected');
+        frame.setAttribute('aria-checked', 'true');
+
+        const serviceValue = frame.dataset.service;
+        const labelText = frame.dataset.label;
+
+        // Sync dropdown
+        if (serviceSelect) {
+            serviceSelect.value = serviceValue;
+        }
+
+        // Show banner
+        if (serviceBanner && serviceLabel) {
+            serviceBanner.style.display = 'flex';
+            serviceLabel.textContent = labelText;
+        }
+
+        // GSAP bounce animation on selection
+        if (typeof gsap !== 'undefined') {
+            gsap.fromTo(frame.querySelector('.frame-photo'), 
+                { scale: 0.85 }, 
+                { scale: 1, duration: 0.5, ease: 'elastic.out(1, 0.4)' }
+            );
+        }
+    }
+
+    bookingFrames.forEach(frame => {
+        frame.addEventListener('click', () => selectFrame(frame));
+        frame.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                selectFrame(frame);
+            }
+        });
+    });
+
+    // Change service button — scroll back to frames
+    if (changeServiceBtn) {
+        changeServiceBtn.addEventListener('click', () => {
+            bookingFrames.forEach(f => {
+                f.classList.remove('selected');
+                f.setAttribute('aria-checked', 'false');
+            });
+            if (serviceBanner) serviceBanner.style.display = 'none';
+            if (serviceSelect) serviceSelect.value = '';
+
+            const framesGrid = document.querySelector('.booking-frames-grid');
+            if (framesGrid) {
+                framesGrid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    }
+
     // Booking Form WhatsApp Integration
     const bookingForm = document.querySelector('.booking-form');
     if (bookingForm) {
@@ -66,6 +134,11 @@ document.addEventListener("DOMContentLoaded", () => {
             window.open(`https://wa.me/${whatsappNumber}?text=${message}`, '_blank');
             
             bookingForm.reset();
+            bookingFrames.forEach(f => {
+                f.classList.remove('selected');
+                f.setAttribute('aria-checked', 'false');
+            });
+            if (serviceBanner) serviceBanner.style.display = 'none';
             alert('Redirecting to secure your Salon Muah session!');
         });
     }
